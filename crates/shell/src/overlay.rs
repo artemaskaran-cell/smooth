@@ -260,6 +260,9 @@ impl Overlay {
         let bar_k = self.scale * self.bar_scale;
         let bar_ctx = Ctx { apps: self.ctx.apps, monitor: self.m.id, w: self.m.w as f32 / bar_k, h: self.m.h as f32 / bar_k };
         let cx = Cx { gfx: &self.gfx, st, motion, ctx: self.ctx, scale: self.scale, lens: &self.lens };
+        let start_k = self.scale * st.cfg.bar.start_scale.clamp(0.75, 1.5);
+        let start_ctx = Ctx { apps: self.ctx.apps, monitor: self.m.id, w: self.m.w as f32 / start_k, h: self.m.h as f32 / start_k };
+        let start_cx = Cx { gfx: &self.gfx, st, motion, ctx: start_ctx, scale: start_k, lens: &self.lens };
         let bar_cx = Cx { gfx: &self.gfx, st, motion, ctx: bar_ctx, scale: bar_k, lens: &self.lens };
         for s in self.bar.iter_mut().map(|b| &mut b.1).chain([&mut self.pop, &mut self.sheet, &mut self.menu, &mut self.tip, &mut self.cargo].into_iter().flatten()) {
             let scx = if matches!(s.what, What::Island(_)) { &bar_cx } else { &cx };
@@ -315,6 +318,9 @@ impl Overlay {
         let bottom = st.cfg.bar.edge == Edge::Bottom;
         let edge = if bottom { (0.5, 1.0) } else { (0.5, 0.0) };
         let cx = Cx { gfx: &self.gfx, st, motion, ctx: self.ctx, scale: self.scale, lens: &self.lens };
+        let start_k = self.scale * st.cfg.bar.start_scale.clamp(0.75, 1.5);
+        let start_ctx = Ctx { apps: self.ctx.apps, monitor: self.m.id, w: self.m.w as f32 / start_k, h: self.m.h as f32 / start_k };
+        let start_cx = Cx { gfx: &self.gfx, st, motion, ctx: start_ctx, scale: start_k, lens: &self.lens };
         let bar_cx = Cx { gfx: &self.gfx, st, motion, ctx: bar_ctx, scale: bar_k, lens: &self.lens };
         let size = (self.m.w as f32, self.m.h as f32);
         let first = self.bar.is_empty();
@@ -324,16 +330,23 @@ impl Overlay {
         for (i, r) in &places {
             let what = panel.as_ref().map(|p| &p.what).filter(|w| grows_from(w) == Some(*i)).cloned().unwrap_or(What::Island(*i));
             let is_bar = matches!(what, What::Island(_));
-            let scx = if is_bar { &bar_cx } else { &cx };
+            let is_start = what == What::Start;
+            let scx = if is_bar {
+                &bar_cx
+            } else if is_start {
+                &start_cx
+            } else {
+                &cx
+            };
             let draw_r = if is_bar {
                 *r
             } else {
-                // Keep open panels at HUD scale (general.size), floating cleanly above/below the scaled taskbar.
-                let (pw, ph) = views::size(st, &sh, self.ctx, &what);
+                // Keep open panels at HUD scale (or Start's own slider), floating snugly above/below the taskbar.
+                let (pw, ph) = views::size(st, &sh, scx.ctx, &what);
                 let cx_px = (r.x + r.w / 2.0) * bar_k;
-                let px_x = (cx_px / self.scale - pw / 2.0).clamp(layout::MARGIN, (self.ctx.w - pw - layout::MARGIN).max(layout::MARGIN));
-                let bar_h = layout::STRIP * self.bar_scale;
-                let px_y = if bottom { self.ctx.h - bar_h - ph } else { bar_h };
+                let px_x = (cx_px / scx.scale - pw / 2.0).clamp(layout::MARGIN, (scx.ctx.w - pw - layout::MARGIN).max(layout::MARGIN));
+                let bar_h = (views::bar::H + layout::MARGIN + layout::GAP) * bar_k / scx.scale;
+                let px_y = if bottom { scx.ctx.h - bar_h - ph } else { bar_h };
                 rect(px_x.round(), px_y.round(), pw, ph)
             };
             match old.iter().position(|b| b.0 == *i) {
@@ -545,8 +558,15 @@ impl Overlay {
             let r = px(self.to_the_edge(st, r), bar_k);
             v.push((r.x as i32, r.y as i32, r.right() as i32, r.bottom() as i32, 0));
         }
+        let start_k = self.scale * st.cfg.bar.start_scale.clamp(0.75, 1.5);
         for s in self.bar.iter().filter(|b| self.side.shows(b.0)).map(|b| &b.1).chain([&self.pop, &self.sheet, &self.menu].into_iter().flatten()) {
-            let sk = if matches!(s.what, What::Island(_)) { bar_k } else { k };
+            let sk = if matches!(s.what, What::Island(_)) {
+                bar_k
+            } else if s.what == What::Start {
+                start_k
+            } else {
+                k
+            };
             let r = px(s.rect, sk);
             v.push((r.x as i32, r.y as i32, r.right() as i32, r.bottom() as i32, (views::radius(&s.what, s.rect.h) * sk) as i32));
         }
@@ -602,8 +622,15 @@ impl Overlay {
             Slot::Bar(i) => self.bar.iter_mut().find(|b| b.0 == i).map(|b| &mut b.1),
         }?;
         let is_bar = matches!(surface.what, What::Island(_));
-        let k = if is_bar { self.scale * self.bar_scale } else { self.scale };
-        let ctx = if is_bar { Ctx { apps: self.ctx.apps, monitor: self.m.id, w: self.m.w as f32 / k, h: self.m.h as f32 / k } } else { self.ctx };
+        let is_start = surface.what == What::Start;
+        let k = if is_bar {
+            self.scale * self.bar_scale
+        } else if is_start {
+            self.scale * st.cfg.bar.start_scale.clamp(0.75, 1.5)
+        } else {
+            self.scale
+        };
+        let ctx = if is_bar || is_start { Ctx { apps: self.ctx.apps, monitor: self.m.id, w: self.m.w as f32 / k, h: self.m.h as f32 / k } } else { self.ctx };
         let cx = Cx { gfx: &self.gfx, st, motion, ctx, scale: k, lens: &self.lens };
         Some(f(&cx, surface))
     }
@@ -615,7 +642,14 @@ impl Overlay {
         slots.extend(open.into_iter().chain(rest).map(|b| Slot::Bar(b.0)));
         slots.into_iter().find_map(|s| {
             let f = self.surface(s)?;
-            let (qx, qy) = if matches!(f.what, What::Island(_)) { (x / self.bar_scale, y / self.bar_scale) } else { (x, y) };
+            let ratio = if matches!(f.what, What::Island(_)) {
+                self.bar_scale
+            } else if f.what == What::Start {
+                st.cfg.bar.start_scale.clamp(0.75, 1.5)
+            } else {
+                1.0
+            };
+            let (qx, qy) = (x / ratio, y / ratio);
             let below = || matches!(f.what, What::Island(_)).then(|| self.to_the_edge(st, f.rect)).filter(|e| e.contains(qx, qy)).map(|_| (qx - f.rect.x, f.rect.h / 2.0));
             let (lx, ly) = f.local(qx, qy).or_else(below)?;
             Some((s, f.page.hit(lx, ly)))

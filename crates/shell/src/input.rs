@@ -544,6 +544,7 @@ impl App {
                     c.bar.scales.insert(mon, (0.7 + 0.9 * v).clamp(0.7, 1.6));
                 });
             }
+            Slide::StartScale => self.set(|c| c.bar.start_scale = (0.75 + 0.75 * v).clamp(0.75, 1.5)),
         }
     }
     fn slide_end(&mut self, s: &Slide) {
@@ -551,7 +552,7 @@ impl App {
         if let (Slide::Seek, Some(t)) = (s, &self.st.track) {
             let _ = self.to.media.send(smooth_platform::media::Cmd::Seek(t.position));
         }
-        if matches!(s, Slide::BarScale(_)) {
+        if matches!(s, Slide::BarScale(_) | Slide::StartScale) {
             let open = self.shown.panel.clone();
             self.start_over();
             if let Some(p) = open {

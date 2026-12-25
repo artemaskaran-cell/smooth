@@ -165,6 +165,7 @@ pub struct Bar {
     pub apps_per_screen: bool,
     pub scale: f32,
     pub scales: BTreeMap<String, f32>,
+    pub start_scale: f32,
     pub hide: Hide,
     /// Only while the bar never hides.
     pub reserve_space: bool,
@@ -298,6 +299,7 @@ impl Default for Bar {
             apps_per_screen: false,
             scale: 1.0,
             scales: BTreeMap::new(),
+            start_scale: 1.0,
             hide: Hide::Never,
             reserve_space: true,
             magnify: true,

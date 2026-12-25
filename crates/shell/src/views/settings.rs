@@ -245,6 +245,11 @@ fn rows(l: &mut List, p: Page) {
                     }
                 }
             }
+            let ss = cfg.bar.start_scale.clamp(0.75, 1.5);
+            if let Some(q) = l.row(tr("Start menu size"), &format!("{}%", (ss * 100.0).round() as u32), 230.0) {
+                let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
+                l.ui.slider(r, (ss - 0.75) / 0.75, None, tr("Start menu size"), Slide::StartScale);
+            }
             l.pick(
                 tr("Hide by itself"),
                 tr("Touch the edge of the screen to bring it back"),
