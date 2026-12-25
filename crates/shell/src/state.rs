@@ -122,7 +122,7 @@ pub enum Slide {
     App(String),
     Seek,
     Tint,
-    BarScale,
+    BarScale(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -362,6 +362,7 @@ pub struct State {
     pub net: os::net::Net,
     pub battery: Option<os::power::Battery>,
     pub screens: Vec<os::power::Screen>,
+    pub monitor_names: Vec<String>,
     pub mode: Option<os::power::Mode>,
     pub plans: Vec<os::power::Plan>,
     pub in_use: os::privacy::InUse,
@@ -448,6 +449,7 @@ impl State {
             net: Default::default(),
             battery: None,
             screens: vec![],
+            monitor_names: vec![],
             mode: None,
             plans: vec![],
             in_use: Default::default(),
