@@ -48,7 +48,6 @@ pub struct Cargo {
 pub fn grows_from(w: &What) -> Option<Island> {
     match w {
         What::Home | What::Code | What::Clips | What::Shot | What::Update => Some(Island::Pill),
-        What::Start => Some(Island::Apps),
         What::Quick(_) => Some(Island::Status),
         _ => None,
     }
@@ -404,8 +403,16 @@ impl Overlay {
         let floating = |p: &Option<Panel>, sheet: bool| p.clone().filter(|p| grows_from(&p.what).is_none() && in_the_middle(&p.what) == sheet);
         let apps = places.iter().find(|i| i.0 == Island::Apps && st.cfg.bar.magnify).map(|i| i.1);
         let rect_of = |p: &Panel| {
-            let s = views::size(st, &sh, cx.ctx, &p.what);
+            let s = views::size(st, &sh, if p.what == What::Start { start_cx.ctx } else { cx.ctx }, &p.what);
             match &p.what {
+                What::Start => {
+                    let apps_r = places.iter().find(|i| i.0 == Island::Apps).map(|i| i.1);
+                    let cx_px = apps_r.map_or(self.m.w as f32 / 2.0, |a| (a.x + a.w / 2.0) * bar_k);
+                    let x = (cx_px / start_cx.scale - s.0 / 2.0).clamp(layout::MARGIN, (start_cx.ctx.w - s.0 - layout::MARGIN).max(layout::MARGIN));
+                    let bar_h = (views::bar::H + layout::MARGIN + layout::GAP) * bar_k / start_cx.scale;
+                    let y = if bottom { start_cx.ctx.h - bar_h - s.1 } else { bar_h };
+                    rect(x.round(), y.round(), s.0, s.1)
+                }
                 w if in_the_middle(w) => layout::middle(cx.ctx, s),
                 What::Menu(_) => layout::at(st, cx.ctx, p.from.x, p.from.y, s),
                 // Magnified apps reach above the bar.
@@ -418,12 +425,14 @@ impl Overlay {
             match (slot.as_mut(), want) {
                 (Some(s), Some(p)) => {
                     let r = rect_of(&p);
+                    let pcx = if p.what == What::Start { &start_cx } else { &cx };
                     let jump = matches!(p.what, What::Menu(_)) && s.what != p.what;
-                    s.update(&cx, &p.what, r, dirty, if jump { None } else { motion.follow().filter(|_| s.what == p.what).or(motion.panel()) })?;
+                    s.update(pcx, &p.what, r, dirty, if jump { None } else { motion.follow().filter(|_| s.what == p.what).or(motion.panel()) })?;
                 }
                 (None, Some(p)) => {
                     let r = rect_of(&p);
-                    let s = Surface::new(&cx, &self.style, size, &p.what, r, anchor)?;
+                    let pcx = if p.what == What::Start { &start_cx } else { &cx };
+                    let s = Surface::new(pcx, &self.style, size, &p.what, r, anchor)?;
                     self.panels.Children()?.InsertAtTop(&s.glass.root)?;
                     let at = match &p.what {
                         What::Menu(_) => (p.from.x, p.from.y),
@@ -431,7 +440,7 @@ impl Overlay {
                         _ => (p.from.cx(), if bottom { r.bottom() } else { r.y }),
                     };
                     let time = if p.what == What::Switcher { motion.popover().mul_f32(0.6) } else { motion.popover() };
-                    s.glass.pop_in((at.0 * self.scale, at.1 * self.scale), time)?;
+                    s.glass.pop_in((at.0 * pcx.scale, at.1 * pcx.scale), time)?;
                     *slot = Some(s);
                 }
                 (Some(_), None) => {
