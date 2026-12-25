@@ -227,6 +227,10 @@ fn rows(l: &mut List, p: Page) {
             l.pick(tr("Place on the screen"), "", picks!(cfg.bar.edge, bar.edge; tr("Bottom") => Edge::Bottom, tr("Top") => Edge::Top));
             l.toggle(tr("On every screen"), "", cfg.bar.all_screens, |c| c.bar.all_screens ^= true);
             l.toggle(tr("Only on the screen where open"), tr("Each bar shows only the apps on its monitor"), cfg.bar.apps_per_screen, |c| c.bar.apps_per_screen ^= true);
+            if let Some(q) = l.row(tr("Bar size"), &format!("{}%", (cfg.bar.scale.clamp(0.75, 1.5) * 100.0).round() as u32), 230.0) {
+                let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
+                l.ui.slider(r, (cfg.bar.scale.clamp(0.75, 1.5) - 0.75) / 0.75, None, tr("Bar size"), Slide::BarScale);
+            }
             l.pick(
                 tr("Hide by itself"),
                 tr("Touch the edge of the screen to bring it back"),

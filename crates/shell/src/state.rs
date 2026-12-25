@@ -122,6 +122,7 @@ pub enum Slide {
     App(String),
     Seek,
     Tint,
+    BarScale,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

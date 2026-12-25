@@ -484,3 +484,4 @@ Screenshots = Zrzuty ekranu
 They wait in the pill for a moment, to be dragged where you need them = Czekają chwilę w pigułce, by przeciągnąć je, gdzie trzeba
 Only on the screen where open = Tylko na ekranie z oknem
 Each bar shows only the apps on its monitor = Każdy pasek pokazuje tylko aplikacje ze swojego monitora
+Bar size = Rozmiar paska

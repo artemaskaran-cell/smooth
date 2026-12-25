@@ -538,12 +538,20 @@ impl App {
                 }
             }
             Slide::Tint => self.set(|c| c.look.tint = 0.3 + 0.65 * v),
+            Slide::BarScale => self.set(|c| c.bar.scale = (0.75 + 0.75 * v).clamp(0.75, 1.5)),
         }
     }
     fn slide_end(&mut self, s: &Slide) {
         // A song is moved once, when the finger lifts.
         if let (Slide::Seek, Some(t)) = (s, &self.st.track) {
             let _ = self.to.media.send(smooth_platform::media::Cmd::Seek(t.position));
+        }
+        if matches!(s, Slide::BarScale) {
+            let open = self.shown.panel.clone();
+            self.start_over();
+            if let Some(p) = open {
+                self.open(p.what, Some(p.monitor), None);
+            }
         }
     }
 

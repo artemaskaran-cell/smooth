@@ -484,3 +484,4 @@ Screenshots = Скриншоты
 They wait in the pill for a moment, to be dragged where you need them = Они ненадолго остаются в капсуле, чтобы перетащить их куда нужно
 Only on the screen where open = Только на мониторе с окном
 Each bar shows only the apps on its monitor = Каждая панель показывает только приложения своего монитора
+Bar size = Размер панели задач

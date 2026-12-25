@@ -163,6 +163,7 @@ pub struct Bar {
     pub order: Vec<Island>,
     pub all_screens: bool,
     pub apps_per_screen: bool,
+    pub scale: f32,
     pub hide: Hide,
     /// Only while the bar never hides.
     pub reserve_space: bool,
@@ -289,6 +290,7 @@ impl Default for Bar {
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             all_screens: true,
             apps_per_screen: false,
+            scale: 1.0,
             hide: Hide::Never,
             reserve_space: true,
             magnify: true,
