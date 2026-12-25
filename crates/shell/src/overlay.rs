@@ -328,11 +328,12 @@ impl Overlay {
             let draw_r = if is_bar {
                 *r
             } else {
-                // Keep open panels at HUD scale (general.size), independent of the taskbar slider.
+                // Keep open panels at HUD scale (general.size), floating cleanly above/below the scaled taskbar.
                 let (pw, ph) = views::size(st, &sh, self.ctx, &what);
                 let cx_px = (r.x + r.w / 2.0) * bar_k;
                 let px_x = (cx_px / self.scale - pw / 2.0).clamp(layout::MARGIN, (self.ctx.w - pw - layout::MARGIN).max(layout::MARGIN));
-                let px_y = if bottom { self.ctx.h - ph - layout::MARGIN } else { layout::MARGIN };
+                let bar_h = layout::STRIP * self.bar_scale;
+                let px_y = if bottom { self.ctx.h - bar_h - ph } else { bar_h };
                 rect(px_x.round(), px_y.round(), pw, ph)
             };
             match old.iter().position(|b| b.0 == *i) {
