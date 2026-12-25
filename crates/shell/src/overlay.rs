@@ -257,9 +257,13 @@ impl Overlay {
             None => Backdrop::Live,
         };
         self.style = GlassStyle::new(&self.gfx, backdrop, self.scale, Self::shadow(st))?;
+        let bar_k = self.scale * self.bar_scale;
+        let bar_ctx = Ctx { apps: self.ctx.apps, monitor: self.m.id, w: self.m.w as f32 / bar_k, h: self.m.h as f32 / bar_k };
         let cx = Cx { gfx: &self.gfx, st, motion, ctx: self.ctx, scale: self.scale, lens: &self.lens };
+        let bar_cx = Cx { gfx: &self.gfx, st, motion, ctx: bar_ctx, scale: bar_k, lens: &self.lens };
         for s in self.bar.iter_mut().map(|b| &mut b.1).chain([&mut self.pop, &mut self.sheet, &mut self.menu, &mut self.tip, &mut self.cargo].into_iter().flatten()) {
-            s.redo(&cx, &self.style)?;
+            let scx = if matches!(s.what, What::Island(_)) { &bar_cx } else { &cx };
+            s.redo(scx, &self.style)?;
         }
         self.target = None;
         Ok(())
@@ -590,13 +594,16 @@ impl Overlay {
     }
     /// Do something to a surface that may paint.
     pub fn with<R>(&mut self, st: &State, motion: Motion, s: Slot, f: impl FnOnce(&Cx, &mut Surface) -> R) -> Option<R> {
-        let cx = Cx { gfx: &self.gfx, st, motion, ctx: self.ctx, scale: self.scale, lens: &self.lens };
         let surface = match s {
             Slot::Menu => self.menu.as_mut(),
             Slot::Sheet => self.sheet.as_mut(),
             Slot::Pop => self.pop.as_mut(),
             Slot::Bar(i) => self.bar.iter_mut().find(|b| b.0 == i).map(|b| &mut b.1),
         }?;
+        let is_bar = matches!(surface.what, What::Island(_));
+        let k = if is_bar { self.scale * self.bar_scale } else { self.scale };
+        let ctx = if is_bar { Ctx { apps: self.ctx.apps, monitor: self.m.id, w: self.m.w as f32 / k, h: self.m.h as f32 / k } } else { self.ctx };
+        let cx = Cx { gfx: &self.gfx, st, motion, ctx, scale: k, lens: &self.lens };
         Some(f(&cx, surface))
     }
     /// What is at a point, from the top layer down.

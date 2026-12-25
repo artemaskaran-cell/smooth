@@ -563,7 +563,9 @@ impl App {
     fn drag_app(&mut self, n: usize, x: f32) {
         let Grab::App(id, _) = &self.grab else { return };
         let id = id.clone();
-        let scale = self.screens[n].scale;
+        let bs = self.screens[n].bar_scale;
+        let x = x / bs;
+        let scale = self.screens[n].scale * bs;
         let _ = self.screens[n].with(&self.st, self.motion, Slot::Bar(Island::Apps), |_, s| {
             s.page.held = Some(id.clone());
             s.page.carry(&id, x - s.rect.x, scale)
