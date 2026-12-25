@@ -11,10 +11,10 @@ use smooth_core::feeds::Sky;
 use smooth_core::i18n::{plural, tr, weekday_short};
 use smooth_core::{rect, Rect};
 
-pub const H: f32 = 40.0;
-pub const PILL_H: f32 = 46.0;
-pub const SLOT: f32 = 42.0;
-const ICON: f32 = 26.0;
+pub const H: f32 = 46.0;
+pub const PILL_H: f32 = 50.0;
+pub const SLOT: f32 = 46.0;
+const ICON: f32 = 31.0;
 /// The sprite of the mark, among those of the apps.
 const START: &str = "start:";
 /// The picture of a screenshot in the pill.
