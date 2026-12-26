@@ -180,6 +180,7 @@ pub fn island_name(i: Island) -> &'static str {
         Island::Github => "GitHub",
         Island::ScreenTime => tr("Screen time"),
         Island::Wallpaper => tr("Wallpaper"),
+        Island::Weather => tr("Weather"),
     }
 }
 
@@ -265,7 +266,7 @@ fn rows(l: &mut List, p: Page) {
             l.section(tr("Islands"));
             l.note(tr("Drag islands along each bar to arrange them independently."));
             if st.monitor_names.len() <= 1 {
-                for i in Island::ALL.iter().copied().filter(|i| !i.fixed()) {
+                for i in Island::ALL.iter().copied() {
                     let on = cfg.bar.order.contains(&i);
                     l.switch(island_name(i), "", on, Act::Set(Rc::new(move |c| if on { c.bar.order.retain(|x| *x != i) } else { c.bar.order.push(i) })));
                 }
@@ -274,7 +275,7 @@ fn rows(l: &mut List, p: Page) {
                     let short = mon.rsplit('\\').next().unwrap_or(mon);
                     l.section(short);
                     let ord = cfg.bar.order_for(mon);
-                    for i in Island::ALL.iter().copied().filter(|i| !i.fixed()) {
+                    for i in Island::ALL.iter().copied() {
                         let on = ord.contains(&i);
                         let m = mon.clone();
                         l.switch(

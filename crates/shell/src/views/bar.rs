@@ -137,6 +137,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::Github => w("GitHub"),
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
+        Island::Weather => w("Weather"),
         Island::Status | Island::Apps => None,
     }
 }
@@ -400,6 +401,15 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
             });
             f.gap(5.0);
             return;
+        }
+        Island::Weather => {
+            let (glyph, temp) = match &st.weather {
+                Some(w) => (sky_glyph(w.sky, w.day), degrees(st, w.temp)),
+                None => ("⛅", "--°".to_string()),
+            };
+            f.add(20.0, |ui, r| ui.p.text(glyph, r, Ui::style(15.0, 400, c.text, Align::Center)));
+            f.gap(4.0);
+            f.text(&temp, 13.0, 600, c.text);
         }
         _ => {}
     }
