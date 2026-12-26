@@ -490,3 +490,6 @@ Taskbar colour = Цвет панели задач
 Start menu colour = Цвет меню Пуск
 Default follows glass theme = По умолчанию — стандартное стекло
 Drag islands along each bar to arrange them independently. = Перетаскивай островки на каждой панели независимо.
+Drag any island anywhere along each bar independently. = Перетаскивай любой островок в любое место на каждой панели.
+Reset island positions = Сбросить позиции островков
+Reset = Сбросить

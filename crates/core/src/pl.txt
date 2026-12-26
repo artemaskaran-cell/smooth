@@ -490,3 +490,6 @@ Taskbar colour = Kolor paska zadań
 Start menu colour = Kolor menu Start
 Default follows glass theme = Domyślnie styl szkła
 Drag islands along each bar to arrange them independently. = Przeciągaj wyspy na każdym pasku niezależnie.
+Drag any island anywhere along each bar independently. = Przeciągaj dowolną wyspę w dowolne miejsce na każdym pasku.
+Reset island positions = Zresetuj pozycje wysp
+Reset = Resetuj

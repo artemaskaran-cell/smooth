@@ -167,6 +167,8 @@ pub struct Bar {
     pub edge: Edge,
     pub order: Vec<Island>,
     pub orders: BTreeMap<String, Vec<Island>>,
+    /// Free horizontal centre (0.0..=1.0) per monitor and island.
+    pub positions: BTreeMap<String, BTreeMap<Island, f32>>,
     pub all_screens: bool,
     pub apps_per_screen: bool,
     pub scale: f32,
@@ -302,6 +304,9 @@ impl Bar {
     pub fn has_island(&self, i: &Island) -> bool {
         self.order.contains(i) || self.orders.values().any(|v| v.contains(i))
     }
+    pub fn pos_for(&self, monitor: &str, i: Island) -> Option<f32> {
+        self.positions.get(monitor).and_then(|m| m.get(&i).copied()).map(|v| v.clamp(0.0, 1.0))
+    }
 }
 impl Default for Bar {
     fn default() -> Self {
@@ -310,6 +315,7 @@ impl Default for Bar {
             edge: Edge::Bottom,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             orders: BTreeMap::new(),
+            positions: BTreeMap::new(),
             all_screens: true,
             apps_per_screen: false,
             scale: 1.0,

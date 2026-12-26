@@ -600,6 +600,9 @@ impl State {
     pub fn bar_order(&self, id: isize) -> &[smooth_core::config::Island] {
         self.cfg.bar.order_for(self.monitor_name(id))
     }
+    pub fn pos_for(&self, id: isize, i: smooth_core::config::Island) -> Option<f32> {
+        self.cfg.bar.pos_for(self.monitor_name(id), i)
+    }
     pub fn alert(&self, t: &Task) -> bool {
         t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())
     }

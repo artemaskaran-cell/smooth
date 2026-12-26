@@ -47,6 +47,11 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
         };
         placed = grow(&placed, i, s.0, hold, ctx.w, GAP, MARGIN);
     }
+    for p in &mut placed {
+        if let Some(frac) = st.pos_for(ctx.monitor, p.kind) {
+            p.x = (frac * ctx.w - p.w / 2.0).clamp(MARGIN, (ctx.w - p.w - MARGIN).max(MARGIN)).round();
+        }
+    }
     let bottom = st.cfg.bar.edge == Edge::Bottom;
     let line = if bottom { ctx.h - MARGIN - bar::PILL_H / 2.0 } else { MARGIN + bar::PILL_H / 2.0 };
     let place = |p: Placed<Island>| {

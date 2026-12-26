@@ -310,7 +310,7 @@ impl Overlay {
         }
         if let Some((i, x)) = shown.held {
             if let Some(p) = places.iter_mut().find(|p| p.0 == i) {
-                p.1.x = x - p.1.w / 2.0;
+                p.1.x = (x - p.1.w / 2.0).clamp(layout::MARGIN, (bar_ctx.w - p.1.w - layout::MARGIN).max(layout::MARGIN)).round();
             }
         }
         let bottom = st.cfg.bar.edge == Edge::Bottom;

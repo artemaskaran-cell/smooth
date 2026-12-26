@@ -264,7 +264,10 @@ fn rows(l: &mut List, p: Page) {
                 Hide::Always => l.note(tr("The pill still comes out for notifications, codes and the volume.")),
             }
             l.section(tr("Islands"));
-            l.note(tr("Drag islands along each bar to arrange them independently."));
+            l.note(tr("Drag any island anywhere along each bar independently."));
+            if !cfg.bar.positions.is_empty() {
+                l.button(tr("Reset island positions"), "", tr("Reset"), Act::Set(Rc::new(|c| c.bar.positions.clear())));
+            }
             if st.monitor_names.len() <= 1 {
                 for i in Island::ALL.iter().copied() {
                     let on = cfg.bar.order.contains(&i);
