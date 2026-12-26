@@ -212,6 +212,8 @@ fn rows(l: &mut List, p: Page) {
                 l.ui.slider(r, (cfg.look.tint - 0.3) / 0.65, None, tr("Tint"), Slide::Tint);
             }
             accent(l);
+            surface_color(l, tr("Taskbar colour"), cfg.look.bar_color.clone(), true);
+            surface_color(l, tr("Start menu colour"), cfg.look.start_color.clone(), false);
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
             l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));
@@ -261,10 +263,36 @@ fn rows(l: &mut List, p: Page) {
                 Hide::Always => l.note(tr("The pill still comes out for notifications, codes and the volume.")),
             }
             l.section(tr("Islands"));
-            l.note(tr("Drag islands along the bar to arrange them."));
-            for i in Island::ALL.iter().copied().filter(|i| !i.fixed()) {
-                let on = cfg.bar.order.contains(&i);
-                l.switch(island_name(i), "", on, Act::Set(Rc::new(move |c| if on { c.bar.order.retain(|x| *x != i) } else { c.bar.order.push(i) })));
+            l.note(tr("Drag islands along each bar to arrange them independently."));
+            if st.monitor_names.len() <= 1 {
+                for i in Island::ALL.iter().copied().filter(|i| !i.fixed()) {
+                    let on = cfg.bar.order.contains(&i);
+                    l.switch(island_name(i), "", on, Act::Set(Rc::new(move |c| if on { c.bar.order.retain(|x| *x != i) } else { c.bar.order.push(i) })));
+                }
+            } else {
+                for mon in &st.monitor_names {
+                    let short = mon.rsplit('\\').next().unwrap_or(mon);
+                    l.section(short);
+                    let ord = cfg.bar.order_for(mon);
+                    for i in Island::ALL.iter().copied().filter(|i| !i.fixed()) {
+                        let on = ord.contains(&i);
+                        let m = mon.clone();
+                        l.switch(
+                            island_name(i),
+                            "",
+                            on,
+                            Act::Set(Rc::new(move |c| {
+                                let base = c.bar.order_for(&m).to_vec();
+                                let entry = c.bar.orders.entry(m.clone()).or_insert(base);
+                                if on {
+                                    entry.retain(|x| *x != i);
+                                } else if !entry.contains(&i) {
+                                    entry.push(i);
+                                }
+                            })),
+                        );
+                    }
+                }
             }
             l.section(tr("Apps"));
             l.toggle(tr("Magnify icons"), "", cfg.bar.magnify, |c| c.bar.magnify ^= true);
@@ -491,6 +519,40 @@ fn accent(l: &mut List) {
         let v = hex.to_string();
         let name = if hex.is_empty() { tr("Automatic") } else { hex };
         l.ui.spot(r, name, 13.0, Act::Set(Rc::new(move |c| c.look.accent = v.clone()))).role = Role::Radio(*hex == cur);
+    }
+}
+
+fn surface_color(l: &mut List, label: &str, cur: String, is_bar: bool) {
+    let Some(q) = l.row(label, tr("Default follows glass theme"), 290.0) else { return };
+    let c = l.ui.c;
+    let choices = ["", "#0c0c0f", "#1a1d26", "#0f172a", "#1e1633", "#0f292e", "#2c1418", "#14261c", "#e8ecf4"];
+    let mut x = q.right();
+    for hex in choices.iter().rev() {
+        let r = rect(x - 28.0, q.cy() - 13.0, 26.0, 26.0);
+        x -= 31.0;
+        let col = smooth_core::color::Color::parse(hex).unwrap_or(c.track);
+        l.ui.p.circle(r.cx(), r.cy(), 10.0, col);
+        if hex.is_empty() {
+            l.ui.center("A", r, 11.0, 600, c.text);
+        }
+        if *hex == cur {
+            l.ui.p.ring(r.cx(), r.cy(), 12.6, 1.8, 1.0, c.text, c.text);
+        }
+        let v = hex.to_string();
+        let name = if hex.is_empty() { tr("Automatic") } else { hex };
+        l.ui.spot(
+            r,
+            name,
+            13.0,
+            Act::Set(Rc::new(move |c| {
+                if is_bar {
+                    c.look.bar_color = v.clone();
+                } else {
+                    c.look.start_color = v.clone();
+                }
+            })),
+        )
+        .role = Role::Radio(*hex == cur);
     }
 }
 

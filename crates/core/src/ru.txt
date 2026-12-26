@@ -486,3 +486,7 @@ Only on the screen where open = Только на мониторе с окном
 Each bar shows only the apps on its monitor = Каждая панель показывает только приложения своего монитора
 Bar size = Размер панели задач
 Start menu size = Размер меню Пуск
+Taskbar colour = Цвет панели задач
+Start menu colour = Цвет меню Пуск
+Default follows glass theme = По умолчанию — стандартное стекло
+Drag islands along each bar to arrange them independently. = Перетаскивай островки на каждой панели независимо.

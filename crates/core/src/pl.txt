@@ -486,3 +486,7 @@ Only on the screen where open = Tylko na ekranie z oknem
 Each bar shows only the apps on its monitor = Każdy pasek pokazuje tylko aplikacje ze swojego monitora
 Bar size = Rozmiar paska
 Start menu size = Rozmiar menu Start
+Taskbar colour = Kolor paska zadań
+Start menu colour = Kolor menu Start
+Default follows glass theme = Domyślnie styl szkła
+Drag islands along each bar to arrange them independently. = Przeciągaj wyspy na każdym pasku niezależnie.

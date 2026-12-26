@@ -364,6 +364,7 @@ pub struct State {
     pub battery: Option<os::power::Battery>,
     pub screens: Vec<os::power::Screen>,
     pub monitor_names: Vec<String>,
+    pub monitor_map: Vec<(isize, String)>,
     pub mode: Option<os::power::Mode>,
     pub plans: Vec<os::power::Plan>,
     pub in_use: os::privacy::InUse,
@@ -451,6 +452,7 @@ impl State {
             battery: None,
             screens: vec![],
             monitor_names: vec![],
+            monitor_map: vec![],
             mode: None,
             plans: vec![],
             in_use: Default::default(),
@@ -592,6 +594,12 @@ impl State {
         }
     }
     /// Does a program want the user?
+    pub fn monitor_name(&self, id: isize) -> &str {
+        self.monitor_map.iter().find(|(m, _)| *m == id).map_or("", |(_, n)| n.as_str())
+    }
+    pub fn bar_order(&self, id: isize) -> &[smooth_core::config::Island] {
+        self.cfg.bar.order_for(self.monitor_name(id))
+    }
     pub fn alert(&self, t: &Task) -> bool {
         t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())
     }

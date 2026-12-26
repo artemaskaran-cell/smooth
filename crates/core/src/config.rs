@@ -149,6 +149,10 @@ pub struct Look {
     pub tint: f32,
     /// `#rrggbb`; empty follows the wallpaper.
     pub accent: String,
+    /// `#rrggbb`; empty uses default glass.
+    pub bar_color: String,
+    /// `#rrggbb`; empty uses default glass.
+    pub start_color: String,
     pub font: String,
     pub style: MotionStyle,
     pub speed: MotionSpeed,
@@ -161,6 +165,7 @@ pub struct Look {
 pub struct Bar {
     pub edge: Edge,
     pub order: Vec<Island>,
+    pub orders: BTreeMap<String, Vec<Island>>,
     pub all_screens: bool,
     pub apps_per_screen: bool,
     pub scale: f32,
@@ -276,6 +281,8 @@ impl Default for Look {
             glass: Glass::Live,
             tint: 0.62,
             accent: String::new(),
+            bar_color: String::new(),
+            start_color: String::new(),
             font: String::new(),
             style: MotionStyle::Springy,
             speed: MotionSpeed::Normal,
@@ -288,6 +295,12 @@ impl Bar {
     pub fn scale_for(&self, monitor: &str) -> f32 {
         self.scales.get(monitor).copied().unwrap_or(self.scale).clamp(0.7, 1.6)
     }
+    pub fn order_for<'a>(&'a self, monitor: &str) -> &'a [Island] {
+        self.orders.get(monitor).map_or(&self.order, Vec::as_slice)
+    }
+    pub fn has_island(&self, i: &Island) -> bool {
+        self.order.contains(i) || self.orders.values().any(|v| v.contains(i))
+    }
 }
 impl Default for Bar {
     fn default() -> Self {
@@ -295,6 +308,7 @@ impl Default for Bar {
         Self {
             edge: Edge::Bottom,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
+            orders: BTreeMap::new(),
             all_screens: true,
             apps_per_screen: false,
             scale: 1.0,

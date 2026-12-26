@@ -49,6 +49,9 @@ pub fn size(st: &State, ctx: Ctx) -> (f32, f32) {
 
 pub fn draw(ui: &mut Ui) {
     let (st, c) = (ui.st, ui.c);
+    if let Some(col) = smooth_core::color::Color::parse(&st.cfg.look.start_color) {
+        ui.p.fill(ui.p.area(), 22.0, col.alpha(st.cfg.look.tint));
+    }
     let mut a = ui.p.area().inset(PAD, PAD);
     let top = a.cut_top(40.0);
     ui.field(top, Field::Search, tr("Search apps, files and the web"), Some(g::SEARCH), 13.5);

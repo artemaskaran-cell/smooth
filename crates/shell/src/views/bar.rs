@@ -70,6 +70,10 @@ fn pill_height(st: &State) -> f32 {
 pub fn draw(ui: &mut Ui, i: Island) {
     let (st, ctx, c, h) = (ui.st, ui.ctx, ui.c, ui.p.area().h);
     let sh = ui.p.shared();
+    if let Some(col) = smooth_core::color::Color::parse(&st.cfg.look.bar_color) {
+        let a = ui.p.area();
+        ui.p.fill(a, a.h / 2.0, col.alpha(st.cfg.look.tint));
+    }
     if let Some(whole) = whole(st, i) {
         let a = ui.p.area();
         let s = ui.spot(a, &whole.0, a.h / 2.0, whole.1);
