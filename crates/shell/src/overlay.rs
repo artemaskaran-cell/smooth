@@ -105,7 +105,7 @@ pub struct Shown {
     /// The colour preview outlives hover and the bar itself.
     pub picker: Option<Panel>,
     /// An island under the pointer while it is being dragged, and the pointer's place.
-    pub held: Option<(Island, f32)>,
+    pub held: Option<(isize, Island, f32)>,
     pub cargo: Option<Cargo>,
 }
 
@@ -308,9 +308,11 @@ impl Overlay {
                 p.1.x = ((bar_ctx.w - p.1.w) / 2.0).round();
             }
         }
-        if let Some((i, x)) = shown.held {
-            if let Some(p) = places.iter_mut().find(|p| p.0 == i) {
-                p.1.x = (x - p.1.w / 2.0).clamp(layout::MARGIN, (bar_ctx.w - p.1.w - layout::MARGIN).max(layout::MARGIN)).round();
+        if let Some((mon, i, x)) = shown.held {
+            if mon == self.m.id {
+                if let Some(p) = places.iter_mut().find(|p| p.0 == i) {
+                    p.1.x = (x - p.1.w / 2.0).clamp(layout::MARGIN, (bar_ctx.w - p.1.w - layout::MARGIN).max(layout::MARGIN)).round();
+                }
             }
         }
         let bottom = st.cfg.bar.edge == Edge::Bottom;
@@ -350,7 +352,7 @@ impl Overlay {
             match old.iter().position(|b| b.0 == *i) {
                 Some(k) => {
                     let (_, mut s) = old.remove(k);
-                    let held = shown.held.is_some_and(|h| h.0 == *i);
+                    let held = shown.held.is_some_and(|h| h.0 == self.m.id && h.1 == *i);
                     let opens = matches!(s.what, What::Island(_)) && !is_bar;
                     // Growing swings a little, going back does not.
                     let spring = match panel {

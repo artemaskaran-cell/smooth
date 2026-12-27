@@ -597,7 +597,7 @@ impl App {
         let bx = x / bs;
         let bar_w = (self.screens[n].m.w as f32 / (self.screens[n].scale * bs)).max(1.0);
         let frac = (bx / bar_w).clamp(0.0, 1.0);
-        self.shown.held = Some((i, bx));
+        self.shown.held = Some((self.screens[n].m.id, i, bx));
         self.dirty |= topic::VIEW;
         let mon = self.screens[n].m.name.clone();
         self.set(|c| {
