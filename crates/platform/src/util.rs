@@ -350,14 +350,23 @@ pub mod session {
     }
 }
 
-/// Active window's keyboard layout short code, e.g. `"RU"`, `"EN"`, `"PL"`.
+/// Active focused control/window's keyboard layout short code, e.g. `"RU"`, `"EN"`, `"PL"`.
 pub fn keyboard_lang() -> String {
     use windows::Win32::Globalization::{GetLocaleInfoW, LOCALE_SISO639LANGNAME};
     use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, GUITHREADINFO};
     unsafe {
         let fg = GetForegroundWindow();
-        let tid = if fg.0.is_null() { 0 } else { GetWindowThreadProcessId(fg, None) };
+        let mut tid = if fg.0.is_null() { 0 } else { GetWindowThreadProcessId(fg, None) };
+        if tid != 0 {
+            let mut info = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+            if GetGUIThreadInfo(tid, &mut info).is_ok() && !info.hwndFocus.0.is_null() {
+                let ftid = GetWindowThreadProcessId(info.hwndFocus, None);
+                if ftid != 0 {
+                    tid = ftid;
+                }
+            }
+        }
         let hkl = GetKeyboardLayout(tid);
         let lid = (hkl.0 as usize) & 0xffff;
         let mut buf = [0u16; 16];
@@ -377,14 +386,41 @@ pub fn keyboard_lang() -> String {
     }
 }
 
-/// Ask the active window to switch to the next keyboard layout.
+/// Ask the active window (and focused child control) to switch to the next installed keyboard layout.
 pub fn next_keyboard_layout() {
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, PostMessageW, WM_INPUTLANGCHANGEREQUEST};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyboardLayout, GetKeyboardLayoutList, HKL};
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, PostMessageW, GUITHREADINFO, WM_INPUTLANGCHANGEREQUEST};
     unsafe {
         let fg = GetForegroundWindow();
-        if !fg.0.is_null() {
-            // 0x0001 = INPUTLANGCHANGE_FORWARD
-            let _ = PostMessageW(Some(fg), WM_INPUTLANGCHANGEREQUEST, WPARAM(0x0001), LPARAM(0));
+        if fg.0.is_null() {
+            return;
+        }
+        let mut target = fg;
+        let mut tid = GetWindowThreadProcessId(fg, None);
+        if tid != 0 {
+            let mut info = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+            if GetGUIThreadInfo(tid, &mut info).is_ok() && !info.hwndFocus.0.is_null() {
+                target = info.hwndFocus;
+                let ftid = GetWindowThreadProcessId(target, None);
+                if ftid != 0 {
+                    tid = ftid;
+                }
+            }
+        }
+        let cur = GetKeyboardLayout(tid);
+        let mut list = [HKL::default(); 16];
+        let count = GetKeyboardLayoutList(Some(&mut list)) as usize;
+        let next = if count > 1 {
+            let idx = list[..count].iter().position(|&h| h.0 == cur.0).unwrap_or(0);
+            list[(idx + 1) % count]
+        } else {
+            HKL(0x0001 as _)
+        };
+        let lp = if count > 1 { LPARAM(next.0 as isize) } else { LPARAM(0) };
+        let wp = if count > 1 { WPARAM(0) } else { WPARAM(0x0001) };
+        let _ = PostMessageW(Some(target), WM_INPUTLANGCHANGEREQUEST, wp, lp);
+        if target != fg {
+            let _ = PostMessageW(Some(fg), WM_INPUTLANGCHANGEREQUEST, wp, lp);
         }
     }
 }

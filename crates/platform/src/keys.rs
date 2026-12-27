@@ -225,6 +225,12 @@ fn mask_key() {
         SendInput(&[press(NOTHING, false), press(NOTHING, true)], size_of::<INPUT>() as i32);
     }
 }
+fn mask_and_release(vk: VIRTUAL_KEY) {
+    const NOTHING: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+    unsafe {
+        SendInput(&[press(NOTHING, false), press(NOTHING, true), press(vk, true)], size_of::<INPUT>() as i32);
+    }
+}
 
 fn press(v: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: v, dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() }, dwExtraInfo: OURS, ..Default::default() } } }
@@ -272,6 +278,12 @@ unsafe extern "system" fn hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
                     v
                 });
                 if v.mask {
+                    let vk = VIRTUAL_KEY(k.vkCode as u16);
+                    if !down && matches!(vk, VK_LWIN | VK_RWIN) {
+                        // Send dummy mask + Win key-up atomically so Windows Start can never race in between.
+                        mask_and_release(vk);
+                        return LRESULT(1);
+                    }
                     mask_key();
                 }
                 if v.swallow {
